@@ -30,7 +30,7 @@
 html,body{margin:0}
 body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:19.5px;line-height:1.6;-webkit-font-smoothing:antialiased}
 .page{max-width:1020px;margin:0 auto;padding:0 22px 80px}
-.col{max-width:660px}
+.col{max-width:720px;margin-left:auto;margin-right:auto}
 header.top{display:flex;align-items:center;gap:10px;padding:26px 0 54px;font-size:1rem}
 .robot{width:44px;height:44px;flex:none}
 header.top b{font-weight:700}
@@ -43,9 +43,9 @@ ol,ul{margin:0 0 18px;padding-left:1.3em}
 li{margin-bottom:8px}
 code,pre{font-family:var(--mono);font-size:.78em}
 a{color:var(--accent)}
-figure{margin:34px 0 30px;max-width:900px}
-figure.narrow{max-width:660px}
-figcaption{font-size:.9rem;line-height:1.45;color:var(--muted);margin-top:12px;max-width:660px}
+figure{margin:34px auto 30px;max-width:900px}
+figure.narrow{max-width:720px}
+figcaption{font-size:.9rem;line-height:1.45;color:var(--muted);margin:12px auto 0;max-width:720px}
 figcaption b{color:var(--ink);font-weight:700}
 video{display:block;width:100%;height:auto;border:1px solid var(--line);background:#fff}
 .panels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px}
@@ -54,7 +54,6 @@ video{display:block;width:100%;height:auto;border:1px solid var(--line);backgrou
 .panel h3{font-size:1rem;font-weight:700;margin:0 0 4px}
 .panel pre{margin:8px 0 0;line-height:1.55;color:var(--muted);overflow-x:auto}
 aside.side{font-size:.86rem;line-height:1.45;color:var(--muted);border-left:2px solid var(--line);padding-left:12px;margin:0 0 18px}
-@media (min-width:1000px){aside.side{float:right;clear:right;width:250px;margin:4px -300px 12px 0;border-left:0;border-top:1px solid var(--line);padding:8px 0 0}}
 .legend{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:.88rem;color:var(--muted);margin-bottom:10px}
 .legend i{display:inline-block;vertical-align:middle;margin-right:7px}
 .legend .k1{width:20px;height:9px;background:var(--ink)}
@@ -243,7 +242,7 @@ chain.add(ILE10, bend=136, twist=  46)
 </div>
 
 <figure>
-  <div class="tw"><table><thead><tr><th>Benchmark</th><th>Proteins</th><th>SimpleFold2</th><th>ESMFold</th><th>RumiFold-RL</th><th>ESM3</th><th>Coatl-1</th></tr></thead><tbody><tr><td>FoldBench</td><td>322</td><td>0.875</td><td>0.861</td><td><b>0.795</b></td><td>0.772</td><td>0.170</td></tr><tr><td>CAMEO 2022</td><td>179</td><td>0.829</td><td>0.819</td><td><b>0.745</b></td><td>0.756</td><td>0.229</td></tr><tr><td>CASP16-derived</td><td>27</td><td>0.634</td><td>0.577</td><td><b>0.522</b></td><td>0.467</td><td>0.151</td></tr><tr><td>Held-out split</td><td>200</td><td>0.813</td><td>0.760</td><td><b>0.741</b></td><td>0.687</td><td>0.165</td></tr></tbody></table></div>
+  <div class="tw"><table class="t2"><thead><tr><th>Benchmark</th><th>Proteins</th><th>SimpleFold2</th><th>ESMFold</th><th>RumiFold-RL</th><th>ESM3</th><th>Coatl-1</th></tr></thead><tbody><tr><td>FoldBench</td><td>322</td><td>0.875</td><td>0.861</td><td><b>0.795</b></td><td>0.772</td><td>0.170</td></tr><tr><td>CAMEO 2022</td><td>179</td><td>0.829</td><td>0.819</td><td><b>0.745</b></td><td>0.756</td><td>0.229</td></tr><tr><td>CASP16-derived</td><td>27</td><td>0.634</td><td>0.577</td><td><b>0.522</b></td><td>0.467</td><td>0.151</td></tr><tr><td>Held-out split</td><td>200</td><td>0.813</td><td>0.760</td><td><b>0.741</b></td><td>0.687</td><td>0.165</td></tr></tbody></table></div>
   <figcaption><b>Table 2.</b> TM-score against the experimental structure. We ran SimpleFold2 (3B) [<a href="#r3">3</a>], ESMFold [<a href="#r5">5</a>], ESM3 (open, 1.4B) [<a href="#r7">7</a>] and Coatl-1 [<a href="#r20">20</a>] ourselves on the same proteins, each from the sequence alone and with one prediction per protein. On proteins over 400 residues RumiFold-RL sometimes garbles the closing line of its program, and we rewrite that line when it is malformed.</figcaption>
 </figure>
 

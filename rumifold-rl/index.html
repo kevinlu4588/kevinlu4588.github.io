@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="description" content="RumiFold-RL is a language model that folds proteins by writing the structure out as a program, trained with reinforcement learning on executed programs. 0.795 TM-score on FoldBench monomers.">
+<meta name="author" content="Kevin Lu">
+<link rel="canonical" href="https://kevinlu4588.github.io/rumifold-rl/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="RumiFold-RL: Folding proteins by writing them out, one residue at a time">
+<meta property="og:description" content="RumiFold-RL is a language model that folds proteins by writing the structure out as a program, trained with reinforcement learning on executed programs. 0.795 TM-score on FoldBench monomers.">
+<meta property="og:url" content="https://kevinlu4588.github.io/rumifold-rl/">
+<meta property="og:image" content="https://kevinlu4588.github.io/rumifold-rl/rl_loop.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="favicon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RumiFold-RL</title>
+<meta name="claude:search" content="Technical report for RumiFold-RL, a language model that writes a protein's backbone as a short Python program. Written like a short illustrated paper: a video of the model writing a protein, a two-panel diagram of the two program formats, the reinforcement-learning loop, a benchmark figure and table for FoldBench, CAMEO and CASP16, and a plain list of what does not work yet. A single reading column with margin notes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=STIX+Two+Text:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* layout: one 660px reading column set left of centre, notes in the right margin, figures numbered like a paper */
+  --paper:#ffffff; --ink:#16161a; --muted:#66666e; --line:#dcdce0; --ghost:#b9b9c2; --accent:#1f4fd8; --base:#b4b4bc;
+  --logo:#8678c9; --logo-bg:#f0ecfb;
+  --display:"STIX Two Text","Charter","Georgia",serif;
+  --body:"STIX Two Text","Charter","Georgia",serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --paper:#141416; --ink:#e9e9ec; --muted:#9c9ca6; --line:#303036; --ghost:#5a5a66; --accent:#8fb0ff; --base:#5e5e6a;
+  --logo:#a99cec; --logo-bg:#262338; color-scheme:dark; } }
+:root[data-theme="dark"]{
+  --paper:#141416; --ink:#e9e9ec; --muted:#9c9ca6; --line:#303036; --ghost:#5a5a66; --accent:#8fb0ff; --base:#5e5e6a;
+  --logo:#a99cec; --logo-bg:#262338; color-scheme:dark; }
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:19.5px;line-height:1.6;-webkit-font-smoothing:antialiased}
+.page{max-width:1020px;margin:0 auto;padding:0 22px 80px}
+.col{max-width:660px}
+header.top{display:flex;align-items:center;gap:10px;padding:26px 0 54px;font-size:1rem}
+.robot{width:44px;height:44px;flex:none}
+header.top b{font-weight:700}
+header.top span{color:var(--muted)}
+h1{font-family:var(--display);font-weight:700;font-size:clamp(2rem,4.6vw,2.75rem);line-height:1.12;letter-spacing:-.012em;margin:0 0 14px;text-wrap:balance}
+.meta{color:var(--muted);font-size:1rem;margin:0 0 30px}
+h2{font-family:var(--display);font-weight:700;font-size:1.45rem;line-height:1.2;margin:56px 0 14px;text-wrap:balance}
+p{margin:0 0 18px}
+ol,ul{margin:0 0 18px;padding-left:1.3em}
+li{margin-bottom:8px}
+code,pre{font-family:var(--mono);font-size:.78em}
+a{color:var(--accent)}
+figure{margin:34px 0 30px;max-width:900px}
+figure.narrow{max-width:660px}
+figcaption{font-size:.9rem;line-height:1.45;color:var(--muted);margin-top:12px;max-width:660px}
+figcaption b{color:var(--ink);font-weight:700}
+video{display:block;width:100%;height:auto;border:1px solid var(--line);background:#fff}
+.panels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px}
+@media (max-width:680px){.panels{grid-template-columns:minmax(0,1fr)}}
+.panel svg{width:100%;height:auto;display:block}
+.panel h3{font-size:1rem;font-weight:700;margin:0 0 4px}
+.panel pre{margin:8px 0 0;line-height:1.55;color:var(--muted);overflow-x:auto}
+aside.side{font-size:.86rem;line-height:1.45;color:var(--muted);border-left:2px solid var(--line);padding-left:12px;margin:0 0 18px}
+@media (min-width:1000px){aside.side{float:right;clear:right;width:250px;margin:4px -300px 12px 0;border-left:0;border-top:1px solid var(--line);padding:8px 0 0}}
+.legend{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:.88rem;color:var(--muted);margin-bottom:10px}
+.legend i{display:inline-block;vertical-align:middle;margin-right:7px}
+.legend .k1{width:20px;height:9px;background:var(--ink)}
+.legend .k2{width:20px;height:9px;background:var(--base)}
+.legend .k3{width:3px;height:16px;background:var(--accent)}
+.brow{display:grid;grid-template-columns:200px minmax(0,1fr);gap:16px;align-items:center;padding:7px 0}
+@media (max-width:680px){.brow{grid-template-columns:minmax(0,1fr);gap:4px}}
+.blabel b{font-weight:600;font-size:.95rem;display:block;line-height:1.2}
+.blabel span{font-size:.78rem;color:var(--muted);line-height:1.25;display:block}
+.plot{position:relative;display:flex;flex-direction:column;gap:2px;padding:3px 0;margin-right:60px;border-left:1px solid var(--ink)}
+.grid{display:none}
+.bar{position:relative;height:14px;border-radius:0 2px 2px 0;min-width:2px}
+.bar.g3b{background:var(--ink)} .bar.v12{background:var(--base)}
+.bar em{position:absolute;left:100%;top:50%;transform:translateY(-50%);margin-left:7px;font-style:normal;font-size:.78rem;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar.v12 em{color:var(--muted)}
+.ceil{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:var(--accent)}
+[data-tip]:hover::after,[data-tip]:focus-visible::after{content:attr(data-tip);position:absolute;z-index:5;left:0;bottom:calc(100% + 7px);background:var(--ink);color:var(--paper);font-size:.78rem;line-height:1.3;padding:6px 9px;border-radius:3px;width:max-content;max-width:250px;white-space:normal;pointer-events:none}
+.ceil[data-tip]:hover::after,.ceil[data-tip]:focus-visible::after{left:auto;right:0}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;font-size:.9rem;font-variant-numeric:tabular-nums;min-width:640px;width:100%;border-top:2px solid var(--ink);border-bottom:2px solid var(--ink)}
+th,td{text-align:right;padding:6px 10px;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+th{font-weight:600;border-bottom:1px solid var(--ink);vertical-align:bottom}
+table:not(.t2) td:nth-child(3), tr.us td{font-weight:700}
+tr.bl td{font-style:italic;color:var(--muted)}
+table.t2{min-width:520px}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:center;margin-bottom:26px}
+@media (max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+.hero h1{margin-bottom:16px}
+.hero .meta{margin:0}
+.hvis{display:flex;align-items:center;justify-content:flex-end;gap:6px;min-width:0}
+.hvis pre{margin:0;font-size:.6rem;line-height:1.75;color:var(--muted);white-space:pre;overflow:hidden;flex:0 1 auto;-webkit-mask-image:linear-gradient(to bottom,transparent,#000 22%,#000 70%,transparent);mask-image:linear-gradient(to bottom,transparent,#000 22%,#000 70%,transparent)}
+.hvis img{width:min(270px,48%);height:auto;flex:none}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px}
+@media (max-width:760px){.steps{grid-template-columns:minmax(0,1fr)}}
+.stepc{border-top:2px solid var(--ink);padding-top:10px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.stepc .sl{font-size:.74rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.stepc h3{font-size:1.05rem;font-weight:700;margin:0;line-height:1.2}
+.stepc svg{width:100%;height:auto;display:block}
+.stepc pre{margin:0;font-size:.62rem;line-height:1.6;color:var(--muted);overflow-x:auto;min-height:6.2em}
+.stepc p{margin:0;font-size:.9rem;line-height:1.45}
+.fkey{display:flex;gap:20px;flex-wrap:wrap;font-size:.86rem;color:var(--muted);margin-top:14px}
+.fkey i{display:inline-block;vertical-align:middle;margin-right:7px}
+.who{color:var(--ink);font-weight:600}
+sup{}
+h3.sub{font-size:1.1rem;font-weight:700;margin:34px 0 10px}
+ol.refs{font-size:.86rem;line-height:1.45;padding-left:1.6em}
+ol.refs li{margin-bottom:7px}
+th[colspan]{text-align:center;border-bottom:1px solid var(--line)}
+footer{margin-top:64px;border-top:1px solid var(--line);padding-top:18px;font-size:.88rem;color:var(--muted)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="page">
+
+<header class="top"><img class="robot" src="logo.png" alt=""><b>RumiFold-RL</b><span>technical report</span><a href="/" style="margin-left:auto;font-size:14px">Kevin Lu</a></header>
+
+<div class="hero">
+  <div class="htext"><h1>RumiFold-RL: Folding proteins by writing them out, one residue at a time</h1>
+<p class="meta"><span class="who">Kevin Lu</span><br>December 8, 2026<br><a href="https://github.com/kevinlu4588/rumifold-rl">Code</a> &nbsp;·&nbsp; <a href="https://huggingface.co/kevinlu4588/Rumirl">Models</a></p></div>
+  <div class="hvis" aria-hidden="true"><pre>chain.add(CYS4,  bend=131, twist=  30)
+chain.add(LEU5,  bend=121, twist=-160)
+chain.add(ILE6,  bend=109, twist=-151)
+chain.add(THR7,  bend=123, twist=-162)
+chain.add(ILE8,  bend=102, twist=-135)
+chain.add(ASP9,  bend=103, twist=-146)
+chain.add(ASN10, bend=112, twist= -86)
+chain.add(ASN11, bend=102, twist=  10)
+chain.add(LEU12, bend=133, twist=  88)
+chain.add(ASN13, bend= 82, twist=-130)
+chain.add(LYS14, bend=120, twist= 115)</pre><img src="protein.png" alt=""></div>
+</div>
+
+<div class="col">
+
+<h2>Why have a language model write structure as text?</h2>
+<p>Dedicated structure predictors are already very good [<a href="#r4">4</a>, <a href="#r5">5</a>, <a href="#r6">6</a>], and they produce coordinates through a purpose-built output head. So it is fair to ask why anyone would want a language model to do the same job by emitting tokens. We see three reasons.</p>
+<p>The first is that text is the interface a language model already has. If a structure is written as tokens, it sits in the same stream as the sequence, the user's question and whatever else is in context, and the model can read back what it has built so far. It also means that a fold is something you could in principle steer or edit, simply by editing the program that produces it.</p>
+<p>The second is that language models can already read papers, annotations and experimental notes. If structure is just one more thing the model writes, then combining structure with those other sources of information needs no new architecture.</p>
+<p>The third is that learning to fold makes the model better at other protein tasks. In the original RumiFold paper [<a href="#r1">1</a>] we found that a language model trained to fold proteins in its hidden states answers questions about protein function more accurately than the same model trained without the folding objective. Writing the structure out as text is a way of asking that same model to make its internal fold explicit.</p>
+
+<h2>Summary</h2>
+<p>RumiFold-RL is RumiFold [<a href="#r1">1</a>] taught to write its fold down. The model, Qwen3-8B [<a href="#r15">15</a>] with a LoRA adapter, takes the amino-acid sequence together with ESM-C embeddings [<a href="#r16">16</a>], folds the protein in its hidden states, and then emits a short program; executing the program builds the backbone. It is trained first by imitation and then by reinforcement learning on the structures its programs actually produce. On FoldBench monomers [<a href="#r11">11</a>] it reaches a TM-score of 0.795 against the experimental structures.</p>
+<p>Most of the work went into one problem. When a chain is written one residue at a time, small angular errors compound, and by a few hundred residues the structure has drifted well away from the target. We describe two attempts to fix this that helped less than we expected, and a third, a coarse-to-fine program format, that largely solved it.</p>
+</div>
+
+<figure>
+  <video src="hero.mp4" autoplay muted loop playsinline controls preload="auto" aria-label="A chat where the user asks to fold a protein and the model replies with a program; the protein builds beside it as each line runs."></video>
+  <figcaption><b>Figure 1.</b> The model writing an 81-residue protein. Each line adds one residue, and the structure on the right is what the program has built so far. The angles are real model output; we reworded the syntax so it reads as Python. The video shows our earlier residue-by-residue model, which is easier to follow by eye than the final one.</figcaption>
+</figure>
+
+<div class="col">
+<h2>The problem: errors accumulate along the chain</h2>
+<p>The most direct way to write a backbone is residue by residue, specifying for each one how far the chain bends and twists relative to the residues before it. This is compact and easy for a language model to learn, but it has an unfortunate property: every residue is placed relative to the previous ones, so an error at position 20 displaces everything after position 20. It is a little like following written directions along a trail without ever looking up to check where you are. In sequence modelling this is the familiar problem of exposure bias [<a href="#r10">10</a>]: the model is trained on perfect prefixes and then has to continue from its own imperfect ones.</p>
+<p>What makes this frustrating is that the model's individual predictions are good, typically within a few degrees of the correct angle. The errors are small but they are never corrected, and over a long chain they add up. Our best model in this format scores 0.50 on FoldBench overall and only 0.14 on proteins longer than 400 residues.</p>
+
+<h2>Three attempts at a fix</h2>
+
+<p><b>Training the model to recover.</b> Our first idea was borrowed from imitation learning. Following DART [<a href="#r8">8</a>], we generated training programs from a deliberately noisy writer, and at each residue we set the target to the angle that would steer the chain back toward the true structure from wherever the noisy chain had actually ended up. A model trained this way learns to correct for earlier mistakes, where ordinary supervised training only ever shows it perfect prefixes. This improved things noticeably, but substantial drift remained on longer proteins.</p>
+<p><b>Telling the model where it is.</b> Next we gave the model explicit feedback. Every ten residues we executed the partial program and wrote the true position of the chain back into the text, expecting the model to use it to correct course. To our surprise, it mostly does not. Removing the feedback at test time costs about 0.02 TM, and replacing it with deliberately wrong positions does no harm at all, which suggests the model has learned to treat those lines as decoration.</p>
+<p><b>Changing the format so that drift is bounded.</b> The approach that worked was to stop relying on the chain alone. In the coarse-to-fine format the program begins by placing every sixth residue at an explicit point in space. It then writes the same residue-by-residue chain as before, and the executor snaps that chain onto the anchors. An angular error can now only distort the short segment between two anchors, so it no longer propagates down the rest of the protein.</p>
+</div>
+
+<figure>
+  <div class="steps">
+  <div class="stepc"><div class="sl">Step 1</div><h3>Place the anchors</h3><svg viewBox="0 0 300 250" role="img" aria-label="Anchors placed along the target backbone"><polyline points="207.7,141.3 207.9,123.2 222.6,110.4 224.0,102.0 221.9,82.7 241.8,82.1 245.2,91.1 258.4,103.8 247.4,120.1 234.8,130.6 219.8,138.5 210.3,155.0 197.6,169.4 205.2,187.2 199.3,204.3 205.3,207.4 211.5,224.3 192.8,227.6 186.4,224.2 178.9,206.2 179.9,190.3 190.3,175.3 199.0,158.6 218.5,160.9 231.8,146.8 249.5,149.2 263.8,136.1 262.9,131.5 282.7,137.3 280.0,158.4 281.4,161.4 270.9,166.8 251.1,170.0 241.2,159.8 223.5,166.1 211.5,150.2 194.6,159.6 190.6,175.1 172.4,179.4 165.0,198.1 155.5,197.9 161.0,193.2 162.0,174.6 148.9,173.1 149.1,153.8 160.8,139.9 172.3,130.5 180.1,112.3 195.1,102.8 192.2,87.1 200.9,71.0 213.6,71.5 219.3,90.6 216.3,97.1 199.1,107.0 190.3,118.4 170.5,118.1 162.0,134.2 144.6,143.6 145.3,162.6 132.1,174.6 117.9,160.9 127.8,146.5 139.4,131.3 157.1,134.5 171.7,122.0 190.1,129.2 204.9,119.9 219.3,123.3 234.2,121.4 227.2,132.9 214.6,145.4 199.6,140.2 181.9,140.2 165.4,130.9 147.3,133.3 138.6,116.4 121.0,123.9 107.2,135.0 106.5,154.3 91.5,156.6 79.6,172.5 82.8,182.2 67.6,171.6 77.5,156.7 91.9,158.4 109.0,154.4 116.5,138.5 126.0,137.0 139.8,125.7 145.6,112.0 152.6,94.0 161.8,80.5 157.7,60.9 173.5,50.0 173.3,43.5 175.1,63.0 160.1,60.0 144.0,68.3 141.1,86.4 127.9,90.1 122.6,109.7 108.4,119.3 96.0,131.9 80.7,143.0 64.0,134.9 47.4,145.3 33.4,132.4 14.7,140.4 22.2,159.3 35.9,152.0 56.0,150.6 64.6,132.8 84.6,127.3 84.4,111.2 99.7,98.8 102.6,95.7 114.7,80.8 126.5,85.4 134.5,69.9 151.8,72.9 147.9,68.9" fill="none" stroke="var(--ghost)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><rect x="204.8" y="141.1" width="8" height="8" transform="rotate(45 208.8 145.1)" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6"/><rect x="239.8" y="86.0" width="8" height="8" transform="rotate(45 243.8 90.0)" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6"/><rect x="191.5" y="166.9" width="8" height="8" transform="rotate(45 195.5 170.9)" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6"/><rect x="184.1" y="220.3" width="8" height="8" transform="rotate(45 188.1 224.3)" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6"/><rect x="227.2" y="140.5" width="8" height="8" transform="rotate(45 231.2 144.5)" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6"/><rect x="275.0" y="158.8" width="8" height="8" transform="rotate(45 279.0 162.8)" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6"/><rect x="189.2" y="155.2" width="8" height="8" transform="rotate(45 193.2 159.2)" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6"/><rect x="158.0" y="170.2" width="8" height="8" transform="rotate(45 162.0 174.2)" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6"/><rect x="190.8" y="95.4" width="8" height="8" transform="rotate(45 194.8 99.4)" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6"/><rect x="194.5" y="103.2" width="8" height="8" transform="rotate(45 198.5 107.2)" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6"/><rect x="128.6" y="170.4" width="8" height="8" transform="rotate(45 132.6 174.4)" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6"/><rect x="187.5" y="124.4" width="8" height="8" transform="rotate(45 191.5 128.4)" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6"/><rect x="198.3" y="135.2" width="8" height="8" transform="rotate(45 202.3 139.2)" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6"/><rect x="106.2" y="130.9" width="8" height="8" transform="rotate(45 110.2 134.9)" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6"/><rect x="71.7" y="151.0" width="8" height="8" transform="rotate(45 75.7 155.0)" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6"/><rect x="139.6" y="106.4" width="8" height="8" transform="rotate(45 143.6 110.4)" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6"/><rect x="170.1" y="59.9" width="8" height="8" transform="rotate(45 174.1 63.9)" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6"/><rect x="104.6" y="116.1" width="8" height="8" transform="rotate(45 108.6 120.1)" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6"/><rect x="11.5" y="136.7" width="8" height="8" transform="rotate(45 15.5 140.7)" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6"/><rect x="80.8" y="104.3" width="8" height="8" transform="rotate(45 84.8 108.3)" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6"/><rect x="147.5" y="68.5" width="8" height="8" transform="rotate(45 151.5 72.5)" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6"/><rect x="145.6" y="67.2" width="8" height="8" transform="rotate(45 149.6 71.2)" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6"/></svg><pre>anchor(GLY7,   at=(-25,   1,  16))
+anchor(LEU13,  at=(-12,   4,   4))
+anchor(GLY19,  at=( -1,   3,   1))
+anchor(ALA25,  at=(-14,   0,  12))
+...</pre><p>Every sixth residue is given an explicit position. Twenty-two anchors sketch the whole fold.</p></div>
+  <div class="stepc"><div class="sl">Step 2</div><h3>Write the chain</h3><svg viewBox="0 0 300 250" role="img" aria-label="The chain built from angles alone drifts away from the target"><polyline points="207.7,141.3 207.9,123.2 222.6,110.4 224.0,102.0 221.9,82.7 241.8,82.1 245.2,91.1 258.4,103.8 247.4,120.1 234.8,130.6 219.8,138.5 210.3,155.0 197.6,169.4 205.2,187.2 199.3,204.3 205.3,207.4 211.5,224.3 192.8,227.6 186.4,224.2 178.9,206.2 179.9,190.3 190.3,175.3 199.0,158.6 218.5,160.9 231.8,146.8 249.5,149.2 263.8,136.1 262.9,131.5 282.7,137.3 280.0,158.4 281.4,161.4 270.9,166.8 251.1,170.0 241.2,159.8 223.5,166.1 211.5,150.2 194.6,159.6 190.6,175.1 172.4,179.4 165.0,198.1 155.5,197.9 161.0,193.2 162.0,174.6 148.9,173.1 149.1,153.8 160.8,139.9 172.3,130.5 180.1,112.3 195.1,102.8 192.2,87.1 200.9,71.0 213.6,71.5 219.3,90.6 216.3,97.1 199.1,107.0 190.3,118.4 170.5,118.1 162.0,134.2 144.6,143.6 145.3,162.6 132.1,174.6 117.9,160.9 127.8,146.5 139.4,131.3 157.1,134.5 171.7,122.0 190.1,129.2 204.9,119.9 219.3,123.3 234.2,121.4 227.2,132.9 214.6,145.4 199.6,140.2 181.9,140.2 165.4,130.9 147.3,133.3 138.6,116.4 121.0,123.9 107.2,135.0 106.5,154.3 91.5,156.6 79.6,172.5 82.8,182.2 67.6,171.6 77.5,156.7 91.9,158.4 109.0,154.4 116.5,138.5 126.0,137.0 139.8,125.7 145.6,112.0 152.6,94.0 161.8,80.5 157.7,60.9 173.5,50.0 173.3,43.5 175.1,63.0 160.1,60.0 144.0,68.3 141.1,86.4 127.9,90.1 122.6,109.7 108.4,119.3 96.0,131.9 80.7,143.0 64.0,134.9 47.4,145.3 33.4,132.4 14.7,140.4 22.2,159.3 35.9,152.0 56.0,150.6 64.6,132.8 84.6,127.3 84.4,111.2 99.7,98.8 102.6,95.7 114.7,80.8 126.5,85.4 134.5,69.9 151.8,72.9 147.9,68.9" fill="none" stroke="var(--ghost)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><polyline points="203.3,182.0 190.6,166.6 200.6,149.6 199.4,135.0 190.7,118.2 209.0,110.0 214.8,123.8 231.2,127.3 225.4,144.2 216.7,161.3 204.3,167.8 200.6,187.4 192.4,199.5 205.6,211.1 206.0,222.3 214.7,214.3 227.0,224.6 210.9,228.3 202.2,236.0 190.2,220.1 185.9,212.1 191.9,193.0 195.3,178.8 215.0,176.5 223.5,162.1 241.3,163.2 251.6,149.4 249.1,152.8 269.0,153.3 272.5,168.6 276.7,164.0 271.1,165.7 251.8,170.3 243.5,156.8 227.4,162.4 214.7,146.9 198.6,155.5 195.7,171.9 176.8,174.9 169.7,193.6 158.2,190.5 162.1,182.3 163.3,162.3 148.6,158.0 148.3,138.2 160.2,122.9 173.5,116.9 181.3,98.8 196.2,91.9 193.1,78.8 202.1,61.5 214.7,65.6 220.1,82.6 217.6,93.3 200.5,102.5 193.2,111.6 173.3,110.6 165.4,124.9 147.8,133.8 147.7,153.4 134.9,167.3 120.8,153.1 131.6,143.8 144.1,128.2 161.8,135.0 177.1,124.4 195.3,132.3 211.4,126.7 225.1,125.7 240.4,129.1 233.4,144.7 220.5,152.4 206.6,151.1 188.2,149.0 172.2,142.3 153.6,142.5 145.1,124.4 128.3,128.4 115.1,142.9 116.3,159.0 102.7,155.9 92.6,169.6 98.8,171.5 83.7,159.3 91.2,146.0 108.0,142.0 126.1,139.3 130.4,122.4 142.0,114.0 154.3,98.3 149.1,85.4 151.0,65.5 150.0,51.5 140.0,34.5 152.0,18.5 142.8,14.0 148.3,31.7 129.7,35.6 123.3,48.0 130.9,65.3 127.5,72.3 130.4,91.9 126.3,105.0 114.7,120.4 107.0,135.3 87.5,132.2 76.3,146.6 65.7,137.1 55.8,147.7 64.7,164.7 82.6,156.3 95.1,151.0 103.6,133.2 118.2,124.4 109.9,107.6 118.7,92.6 109.2,87.2 113.6,70.3 114.0,71.1 113.4,53.5 123.1,52.2 107.8,48.1" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><pre>chain.add(GLY7,  bend= 87, twist=  60)
+chain.add(ASP8,  bend= 90, twist=-135)
+chain.add(SER9,  bend= 99, twist= 102)
+chain.add(ILE10, bend=136, twist=  46)
+...</pre><p>The residue-by-residue chain, built from its angles alone. It drifts: TM-score 0.57.</p></div>
+  <div class="stepc"><div class="sl">Step 3</div><h3>Snap the chain to the anchors</h3><svg viewBox="0 0 300 250" role="img" aria-label="The chain snapped onto the anchors follows the target closely"><polyline points="207.7,141.3 207.9,123.2 222.6,110.4 224.0,102.0 221.9,82.7 241.8,82.1 245.2,91.1 258.4,103.8 247.4,120.1 234.8,130.6 219.8,138.5 210.3,155.0 197.6,169.4 205.2,187.2 199.3,204.3 205.3,207.4 211.5,224.3 192.8,227.6 186.4,224.2 178.9,206.2 179.9,190.3 190.3,175.3 199.0,158.6 218.5,160.9 231.8,146.8 249.5,149.2 263.8,136.1 262.9,131.5 282.7,137.3 280.0,158.4 281.4,161.4 270.9,166.8 251.1,170.0 241.2,159.8 223.5,166.1 211.5,150.2 194.6,159.6 190.6,175.1 172.4,179.4 165.0,198.1 155.5,197.9 161.0,193.2 162.0,174.6 148.9,173.1 149.1,153.8 160.8,139.9 172.3,130.5 180.1,112.3 195.1,102.8 192.2,87.1 200.9,71.0 213.6,71.5 219.3,90.6 216.3,97.1 199.1,107.0 190.3,118.4 170.5,118.1 162.0,134.2 144.6,143.6 145.3,162.6 132.1,174.6 117.9,160.9 127.8,146.5 139.4,131.3 157.1,134.5 171.7,122.0 190.1,129.2 204.9,119.9 219.3,123.3 234.2,121.4 227.2,132.9 214.6,145.4 199.6,140.2 181.9,140.2 165.4,130.9 147.3,133.3 138.6,116.4 121.0,123.9 107.2,135.0 106.5,154.3 91.5,156.6 79.6,172.5 82.8,182.2 67.6,171.6 77.5,156.7 91.9,158.4 109.0,154.4 116.5,138.5 126.0,137.0 139.8,125.7 145.6,112.0 152.6,94.0 161.8,80.5 157.7,60.9 173.5,50.0 173.3,43.5 175.1,63.0 160.1,60.0 144.0,68.3 141.1,86.4 127.9,90.1 122.6,109.7 108.4,119.3 96.0,131.9 80.7,143.0 64.0,134.9 47.4,145.3 33.4,132.4 14.7,140.4 22.2,159.3 35.9,152.0 56.0,150.6 64.6,132.8 84.6,127.3 84.4,111.2 99.7,98.8 102.6,95.7 114.7,80.8 126.5,85.4 134.5,69.9 151.8,72.9 147.9,68.9" fill="none" stroke="var(--ghost)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><polyline points="210.7,142.0 204.3,125.4 219.5,112.8 224.0,107.3 221.7,87.8 241.6,87.0 241.7,93.3 256.2,106.1 245.1,122.4 231.8,131.3 217.5,139.4 208.4,155.5 195.8,169.2 204.0,187.0 199.1,203.7 206.6,205.8 214.1,222.8 195.7,226.4 188.8,224.4 179.8,207.0 180.0,191.5 189.5,176.2 197.9,159.1 217.5,161.5 230.5,147.0 248.6,148.5 263.9,135.8 265.9,126.4 285.3,133.2 281.1,151.7 279.7,163.3 267.9,172.9 249.1,170.6 239.7,162.3 221.9,166.0 209.3,151.0 192.3,159.8 188.8,174.5 171.0,179.3 164.1,196.7 155.0,196.9 161.8,192.8 163.1,173.7 151.0,173.6 150.0,153.4 161.8,139.1 173.0,129.4 180.1,110.6 194.3,101.2 191.0,85.6 199.9,69.4 212.8,70.5 218.2,88.8 216.3,96.0 199.3,105.9 191.2,118.0 171.1,117.6 163.1,134.3 145.5,143.9 145.5,162.1 132.6,173.8 118.4,160.1 128.7,147.0 140.6,131.5 158.0,135.1 172.6,121.9 190.9,128.6 206.5,119.0 220.2,122.6 235.7,121.4 229.2,133.1 216.2,145.2 202.7,139.3 183.5,139.9 167.2,130.3 147.8,133.0 138.7,115.6 120.9,122.8 107.6,135.0 107.7,154.5 92.4,156.4 79.6,171.9 82.1,181.8 66.8,170.2 77.0,154.3 91.4,158.0 109.7,156.7 119.1,140.5 126.0,136.9 140.0,124.1 144.4,111.2 150.5,92.6 160.0,80.6 156.3,61.5 173.2,51.2 173.7,44.9 174.0,63.6 158.7,60.7 143.9,70.0 141.7,88.6 128.3,92.1 123.2,111.0 108.6,119.9 98.0,133.7 82.0,143.9 65.6,137.2 48.7,147.5 34.4,133.6 16.1,139.3 22.7,158.1 37.0,150.8 56.6,149.4 64.6,131.3 83.7,124.8 83.5,108.8 98.7,96.3 102.3,94.4 114.0,79.9 126.4,85.0 134.1,69.9 152.6,72.3 148.6,71.5" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><rect x="204.8" y="141.1" width="8" height="8" transform="rotate(45 208.8 145.1)" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6"/><rect x="239.8" y="86.0" width="8" height="8" transform="rotate(45 243.8 90.0)" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6"/><rect x="191.5" y="166.9" width="8" height="8" transform="rotate(45 195.5 170.9)" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6"/><rect x="184.1" y="220.3" width="8" height="8" transform="rotate(45 188.1 224.3)" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6"/><rect x="227.2" y="140.5" width="8" height="8" transform="rotate(45 231.2 144.5)" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6"/><rect x="275.0" y="158.8" width="8" height="8" transform="rotate(45 279.0 162.8)" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6"/><rect x="189.2" y="155.2" width="8" height="8" transform="rotate(45 193.2 159.2)" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6"/><rect x="158.0" y="170.2" width="8" height="8" transform="rotate(45 162.0 174.2)" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6"/><rect x="190.8" y="95.4" width="8" height="8" transform="rotate(45 194.8 99.4)" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6"/><rect x="194.5" y="103.2" width="8" height="8" transform="rotate(45 198.5 107.2)" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6"/><rect x="128.6" y="170.4" width="8" height="8" transform="rotate(45 132.6 174.4)" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6"/><rect x="187.5" y="124.4" width="8" height="8" transform="rotate(45 191.5 128.4)" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6"/><rect x="198.3" y="135.2" width="8" height="8" transform="rotate(45 202.3 139.2)" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6"/><rect x="106.2" y="130.9" width="8" height="8" transform="rotate(45 110.2 134.9)" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6"/><rect x="71.7" y="151.0" width="8" height="8" transform="rotate(45 75.7 155.0)" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6"/><rect x="139.6" y="106.4" width="8" height="8" transform="rotate(45 143.6 110.4)" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6"/><rect x="170.1" y="59.9" width="8" height="8" transform="rotate(45 174.1 63.9)" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6"/><rect x="104.6" y="116.1" width="8" height="8" transform="rotate(45 108.6 120.1)" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6"/><rect x="11.5" y="136.7" width="8" height="8" transform="rotate(45 15.5 140.7)" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6"/><rect x="80.8" y="104.3" width="8" height="8" transform="rotate(45 84.8 108.3)" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6"/><rect x="147.5" y="68.5" width="8" height="8" transform="rotate(45 151.5 72.5)" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6"/><rect x="145.6" y="67.2" width="8" height="8" transform="rotate(45 149.6 71.2)" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6"/></svg><pre>coarse_fine(ANCHORS, CHAIN)</pre><p>Each stretch of chain is fitted onto its anchors. The drift is gone: TM-score 0.98.</p></div>
+</div>
+  <div class="fkey"><span><i style="width:24px;height:6px;border-radius:3px;background:var(--ghost);opacity:.6"></i>the fold the model holds internally</span><span><i style="width:24px;height:2.5px;background:var(--accent)"></i>what the program builds</span><span><i style="width:8px;height:8px;border:1.6px solid var(--ink);transform:rotate(45deg);margin-right:10px"></i>anchor</span></div>
+  <figcaption><b>Figure 2.</b> The coarse-to-fine format on a real 122-residue protein, projected to two dimensions, with excerpts of the program the model wrote. The chain in step 2 is the same chain that step 3 snaps into place; only the anchoring differs.</figcaption>
+</figure>
+
+<div class="col">
+<h2>Reinforcement learning on executed programs</h2>
+<p>Supervised training teaches the model the format, but its objective is to predict the next token, which is only loosely related to what we care about: the quality of the structure that comes out when the program is run. To optimise that directly, we follow supervised training with a stage of reinforcement learning.</p>
+<p>In each round, the model samples eight programs for the same protein. We execute all eight, and score each resulting backbone against the fold held in the model's own hidden states, as decoded by RumiFold's coordinate readout, using a combination of TM-score [<a href="#r12">12</a>] and per-residue lDDT [<a href="#r13">13</a>]. We then apply group-relative policy optimisation (GRPO) [<a href="#r9">9</a>], in which each program is rewarded according to how it compares with the other seven, so that the model is pushed toward its better attempts on that protein. A KL penalty keeps the policy from moving too far from its starting point.</p>
+</div>
+
+<figure>
+  <video src="rl_loop.mp4" poster="rl_loop.png" autoplay muted loop playsinline controls preload="auto" aria-label="Animation of one reinforcement-learning round: the model samples eight programs for a protein, each is executed to a backbone, each backbone is scored with TM-score and lDDT, and programs scoring above the group average are reinforced."></video>
+  <figcaption><b>Figure 3.</b> One round of reinforcement learning. Mathematics and code were early successes for RL on language models because a rollout can be checked exactly. Writing a fold as a program gives protein structure the same property: the program either runs or it does not, and the backbone it builds has a score. The rollouts shown are illustrative perturbations of one real prediction, and the scores are computed for the structures drawn.</figcaption>
+</figure>
+
+<div class="col">
+<p>The results below come from the checkpoint after 540 such rounds. We return to what happens after that point in the final section.</p>
+
+<h2>Results</h2>
+<aside class="side">TM-score ranges from 0 to 1. Values above 0.5 generally indicate the correct overall fold, and 1 is an exact match.</aside>
+<p>Throughout, the model is given a single attempt per protein, decoded greedily.</p>
+<p>We begin with a comparison against other language models. FoldingBench is a 30-protein folding benchmark introduced by Recension alongside Coatl-1 [<a href="#r20">20</a>], a 2.9B-parameter model trained from scratch on text, sequences and structures. Its leaderboard asks general-purpose language models to write out a protein's structure, and scores them by the average of lDDT, an RMSD-based score and TM-score. It also includes ESMFold [<a href="#r5">5</a>] as a specialised reference and two trivial baselines, a random backbone and a straight helix.</p>
+<p>Table 1 places RumiFold-RL, scored by us with the same three metrics, among the published entries. The frontier chat models all score below the random-backbone baseline, which is a fair summary of how hard this task is for a model that has not been trained for it. RumiFold-RL scores 0.851, roughly twice Coatl-1 and within 0.06 of ESMFold.</p>
+</div>
+
+<figure>
+  <div class="tw"><table class="t2"><thead><tr><th>Model</th><th>Score</th><th>lDDT</th><th>1 &minus; RMSD</th><th>TM-score</th></tr></thead><tbody>
+  <tr class=""><td>ESMFold</td><td>0.913</td><td>0.849</td><td>0.971</td><td>0.921</td></tr>
+  <tr class="us"><td>RumiFold-RL</td><td>0.851</td><td>0.782</td><td>0.967</td><td>0.803</td></tr>
+  <tr class=""><td>Coatl-1</td><td>0.433</td><td>0.265</td><td>0.792</td><td>0.241</td></tr>
+  <tr class="bl"><td>Random backbone</td><td>0.404</td><td>0.240</td><td>0.798</td><td>0.173</td></tr>
+  <tr class=""><td>Claude Fable 5.2</td><td>0.374</td><td>0.229</td><td>0.687</td><td>0.205</td></tr>
+  <tr class=""><td>Gemini 4 Neon</td><td>0.359</td><td>0.206</td><td>0.682</td><td>0.190</td></tr>
+  <tr class=""><td>GPT-6.2 Astra</td><td>0.348</td><td>0.198</td><td>0.658</td><td>0.189</td></tr>
+  <tr class=""><td>Kimi K3.1 Pro</td><td>0.327</td><td>0.180</td><td>0.629</td><td>0.170</td></tr>
+  <tr class="bl"><td>Straight helix</td><td>0.291</td><td>0.171</td><td>0.547</td><td>0.154</td></tr>
+  <tr class=""><td>Grok 4.6</td><td>0.286</td><td>0.170</td><td>0.530</td><td>0.159</td></tr>
+  <tr class=""><td>DeepSeek V4.1 Flash</td><td>0.284</td><td>0.167</td><td>0.525</td><td>0.158</td></tr>
+  </tbody></table></div>
+  <figcaption><b>Table 1.</b> FoldingBench, 30 proteins of 53 to 98 residues. All rows except ours are taken from the public leaderboard; baselines are in italics.</figcaption>
+</figure>
+
+<div class="col">
+<p>The remaining evaluations use larger and harder sets: FoldBench monomers [<a href="#r11">11</a>], CAMEO targets from 2022, a set derived from CASP16 and a held-out split of our own. In every case we compare the generated backbone with the experimentally determined structure.</p>
+</div>
+
+
+<figure>
+  
+  <div class="brow"><div class="blabel"><b>FoldBench</b><span>monomers up to 600 residues · 322 proteins</span></div>
+      <div class="plot"><i class="grid" style="left:25%"></i><i class="grid" style="left:50%"></i><i class="grid" style="left:75%"></i>
+        <div class="bar g3b" style="width:79.5%" tabindex="0" data-tip="RumiFold-RL: TM 0.795"><em>0.80</em></div>
+</div></div><div class="brow"><div class="blabel"><b>CAMEO 2022</b><span>weekly blind-test targets · 179 proteins</span></div>
+      <div class="plot"><i class="grid" style="left:25%"></i><i class="grid" style="left:50%"></i><i class="grid" style="left:75%"></i>
+        <div class="bar g3b" style="width:74.5%" tabindex="0" data-tip="RumiFold-RL: TM 0.745"><em>0.74</em></div>
+</div></div><div class="brow"><div class="blabel"><b>CASP16-derived</b><span>hard competition targets · 27 proteins</span></div>
+      <div class="plot"><i class="grid" style="left:25%"></i><i class="grid" style="left:50%"></i><i class="grid" style="left:75%"></i>
+        <div class="bar g3b" style="width:52.2%" tabindex="0" data-tip="RumiFold-RL: TM 0.522"><em>0.52</em></div>
+</div></div><div class="brow"><div class="blabel"><b>Held-out split</b><span>our own, 200 proteins · 200 proteins</span></div>
+      <div class="plot"><i class="grid" style="left:25%"></i><i class="grid" style="left:50%"></i><i class="grid" style="left:75%"></i>
+        <div class="bar g3b" style="width:74.1%" tabindex="0" data-tip="RumiFold-RL: TM 0.741"><em>0.74</em></div>
+</div></div>
+  <figcaption><b>Figure 4.</b> RumiFold-RL's TM-score against the true structure on four benchmarks.</figcaption>
+</figure>
+
+<div class="col">
+<p>The CASP16-derived set is the hardest by some margin, and it is also the smallest, so we would not read much into the exact figure there.</p>
+</div>
+
+<figure>
+  <div class="tw"><table><thead><tr><th>Benchmark</th><th>Proteins</th><th>SimpleFold2</th><th>ESMFold</th><th>RumiFold-RL</th><th>ESM3</th><th>Coatl-1</th></tr></thead><tbody><tr><td>FoldBench</td><td>322</td><td>0.875</td><td>0.861</td><td><b>0.795</b></td><td>0.772</td><td>0.170</td></tr><tr><td>CAMEO 2022</td><td>179</td><td>0.829</td><td>0.819</td><td><b>0.745</b></td><td>0.756</td><td>0.229</td></tr><tr><td>CASP16-derived</td><td>27</td><td>0.634</td><td>0.577</td><td><b>0.522</b></td><td>0.467</td><td>0.151</td></tr><tr><td>Held-out split</td><td>200</td><td>0.813</td><td>0.760</td><td><b>0.741</b></td><td>0.687</td><td>0.165</td></tr></tbody></table></div>
+  <figcaption><b>Table 2.</b> TM-score against the experimental structure. We ran SimpleFold2 (3B) [<a href="#r3">3</a>], ESMFold [<a href="#r5">5</a>], ESM3 (open, 1.4B) [<a href="#r7">7</a>] and Coatl-1 [<a href="#r20">20</a>] ourselves on the same proteins, each from the sequence alone and with one prediction per protein. On proteins over 400 residues RumiFold-RL sometimes garbles the closing line of its program, and we rewrite that line when it is malformed.</figcaption>
+</figure>
+
+<div class="col">
+<h3 class="sub">Proteins under 30% identity to the training set</h3>
+<p>A natural worry is that some test proteins resemble training proteins closely enough for the model to have memorised their folds. To check this we searched every benchmark sequence against the 148,861 sequences used for supervised training and reinforcement learning, using MMseqs2 [<a href="#r14">14</a>] at high sensitivity, and removed every test protein with a training hit of at least 30% sequence identity covering at least half of its length.</p>
+</div>
+
+<figure>
+  <div class="tw"><table class="t2"><thead><tr><th>Benchmark</th><th>Proteins<br>kept</th><th>RumiFold-RL</th><th>RumiFold-RL,<br>unscreened</th></tr></thead><tbody><tr><td>FoldingBench</td><td>8 of 30</td><td>0.770</td><td>0.803</td></tr><tr><td>FoldBench</td><td>272 of 322</td><td>0.786</td><td>0.795</td></tr><tr><td>CAMEO 2022</td><td>104 of 179</td><td>0.746</td><td>0.745</td></tr><tr><td>CASP16-derived</td><td>24 of 27</td><td>0.548</td><td>0.522</td></tr><tr><td>Held-out split</td><td>114 of 200</td><td>0.724</td><td>0.741</td></tr></tbody></table></div>
+  <figcaption><b>Table 3.</b> TM-score on the subset of each benchmark with under 30% sequence identity to every training sequence. The unscreened score from Tables 1 and 2 is repeated in the last column for comparison.</figcaption>
+</figure>
+
+<div class="col">
+<p>The screen changes very little. FoldBench moves from 0.795 to 0.786, CAMEO is unchanged, and our own held-out split falls by 0.02.</p>
+<p>Because training only included proteins of up to 250 residues, the more interesting question is how the model behaves beyond that length.</p>
+</div>
+
+<figure class="narrow">
+  
+  <div class="brow"><div class="blabel"><b>under 100</b><span>residues</span></div><div class="plot"><i class="grid" style="left:25%"></i><i class="grid" style="left:50%"></i><i class="grid" style="left:75%"></i>
+  <div class="bar g3b" style="width:73.2%" tabindex="0" data-tip="RumiFold-RL: TM 0.732"><em>0.73</em></div></div></div><div class="brow"><div class="blabel"><b>100 to 200</b><span>residues</span></div><div class="plot"><i class="grid" style="left:25%"></i><i class="grid" style="left:50%"></i><i class="grid" style="left:75%"></i>
+  <div class="bar g3b" style="width:75.9%" tabindex="0" data-tip="RumiFold-RL: TM 0.759"><em>0.76</em></div></div></div><div class="brow"><div class="blabel"><b>200 to 400</b><span>residues</span></div><div class="plot"><i class="grid" style="left:25%"></i><i class="grid" style="left:50%"></i><i class="grid" style="left:75%"></i>
+  <div class="bar g3b" style="width:82.4%" tabindex="0" data-tip="RumiFold-RL: TM 0.824"><em>0.82</em></div></div></div><div class="brow"><div class="blabel"><b>400 to 600</b><span>residues</span></div><div class="plot"><i class="grid" style="left:25%"></i><i class="grid" style="left:50%"></i><i class="grid" style="left:75%"></i>
+  <div class="bar g3b" style="width:85.4%" tabindex="0" data-tip="RumiFold-RL: TM 0.854"><em>0.85</em></div></div></div>
+  <figcaption><b>Figure 5.</b> FoldBench split by protein length. Accuracy does not fall with length, including well past the 250-residue limit used in training.</figcaption>
+</figure>
+
+<div class="col">
+<h2>Limitations</h2>
+<p>The model writes only the backbone, with one point per residue and no side chains. And because the reinforcement-learning reward is agreement with the model's own internal fold, the written structure can be at most as accurate as that fold; RL as we have set it up teaches the model to write down what it already believes, not to believe something better.</p>
+<p>On long proteins the model often garbles the final line of the program. Roughly a third of programs for proteins over 400 residues need that line rewritten before they will run, and all ten of the proteins we tried beyond 600 residues did. With the repair those ten score 0.77, against 0.82 for the coordinate readout, so the structural content is there, but a model that cannot reliably close its own program clearly has room to improve.</p>
+<p>Reinforcement learning was less stable than we would like. On two separate occasions, training past roughly 540 rounds caused the policy to collapse, with validity and accuracy falling together over a few dozen steps. Everything reported here comes from the best checkpoint before that point, and we do not yet have a recipe that trains stably for longer.</p>
+<p>Finally, the feedback result cuts against one of our own motivations. We argued above that a fold written as code could be steered by editing the code, but the model we have largely ignores mid-program information. Making that kind of steering work is, for now, future work.</p>
+
+<h2>Related work</h2>
+<p>AlphaFold2 [<a href="#r4">4</a>] and its successors predict structure with architectures built for the purpose, including pair representations, triangular updates and deep multiple-sequence alignments, and AlphaFold3 [<a href="#r6">6</a>] extended this to complexes with ligands and nucleic acids. ESMFold [<a href="#r5">5</a>] showed that a protein language model can replace the alignment, and SimpleFold [<a href="#r2">2</a>] went further by showing that a plain transformer trained with flow matching, with none of the specialised modules, is competitive on monomers. Our work sits at the far end of that trend: the model is a general-purpose language model, and the output is text.</p>
+<p>Representing structure as discrete tokens is not new. Foldseek [<a href="#r17">17</a>] describes backbones with a structural alphabet, and ESM3 [<a href="#r7">7</a>] generates sequence, structure and function jointly as tokens from a learned structure tokenizer. Those tokens are learned codes that need a decoder network. Ours are human-readable numbers that a few lines of geometry turn into coordinates, in the spirit of Pix2Seq [<a href="#r18">18</a>], which cast object detection as writing out box coordinates.</p>
+<p>The training recipe draws on two other lines of work. Compounding error in sequential prediction is a classic problem in imitation learning, addressed by DAgger [<a href="#r19">19</a>] and by noise-injection methods such as DART [<a href="#r8">8</a>], and it appears in language modelling as exposure bias [<a href="#r10">10</a>]. The reinforcement-learning stage uses GRPO [<a href="#r9">9</a>], which was introduced for mathematical reasoning and has since become a common way to fine-tune language models on verifiable rewards; here the verifier is a geometry routine and a structural similarity score.</p>
+
+<h2>Future work</h2>
+<p>The most obvious next step is to go beyond single chains. SimpleFold2 [<a href="#r3">3</a>] recently showed that a plain transformer can co-fold proteins with ligands and nucleic acids without any of the specialised machinery, which makes us optimistic that a language model writing programs could do the same; a program format has a natural way to express several chains and their relative placement. We would also like to write full-atom structures, to find a reinforcement-learning recipe that remains stable for longer, to reward agreement with experimental structures directly, and to make the model actually use feedback from its partially built structure, which is what steering a fold through code would require.</p>
+
+<h2>References</h2>
+<ol class="refs">
+<li id="r1">Lu, Bau and Jin. <a href="https://arxiv.org/abs/2611.29444">RumiFold: Teaching an LLM to Natively Fold Proteins and Reason About Their Function</a>. arXiv, 2026.</li>
+<li id="r2">Wang et al. <a href="https://arxiv.org/abs/2509.18480">SimpleFold: Folding Proteins is Simpler than You Think</a>. ICLR, 2026.</li>
+<li id="r3">Wang et al. <a href="https://arxiv.org/abs/2612.08478">SimpleFold2: Efficient Biomolecular Co-folding with Transformers</a>. arXiv, 2026.</li>
+<li id="r4">Jumper et al. <a href="https://www.nature.com/articles/s41586-021-03819-2">Highly accurate protein structure prediction with AlphaFold</a>. Nature, 2021.</li>
+<li id="r5">Lin et al. <a href="https://www.science.org/doi/10.1126/science.ade2574">Evolutionary-scale prediction of atomic-level protein structure with a language model</a>. Science, 2023.</li>
+<li id="r6">Abramson et al. <a href="https://www.nature.com/articles/s41586-024-07487-w">Accurate structure prediction of biomolecular interactions with AlphaFold 3</a>. Nature, 2024.</li>
+<li id="r7">Hayes et al. <a href="https://www.science.org/doi/10.1126/science.ads0018">Simulating 500 million years of evolution with a language model</a>. Science, 2025.</li>
+<li id="r8">Laskey et al. <a href="https://arxiv.org/abs/1703.09327">DART: Noise Injection for Robust Imitation Learning</a>. CoRL, 2017.</li>
+<li id="r9">Shao et al. <a href="https://arxiv.org/abs/2402.03300">DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models</a>. arXiv, 2024.</li>
+<li id="r10">Bengio et al. <a href="https://arxiv.org/abs/1506.03099">Scheduled Sampling for Sequence Prediction with Recurrent Neural Networks</a>. NeurIPS, 2015.</li>
+<li id="r11"><a href="https://www.biorxiv.org/content/10.1101/2025.05.22.655600">FoldBench: An All-atom Benchmark for Biomolecular Structure Prediction</a>. bioRxiv, 2025.</li>
+<li id="r12">Zhang and Skolnick. <a href="https://doi.org/10.1002/prot.20264">Scoring function for automated assessment of protein structure template quality</a>. Proteins, 2004.</li>
+<li id="r13">Mariani et al. <a href="https://doi.org/10.1093/bioinformatics/btt473">lDDT: a local superposition-free score for comparing protein structures and models using distance difference tests</a>. Bioinformatics, 2013.</li>
+<li id="r14">Steinegger and Söding. <a href="https://www.nature.com/articles/nbt.3988">MMseqs2 enables sensitive protein sequence searching for the analysis of massive data sets</a>. Nature Biotechnology, 2017.</li>
+<li id="r15">Yang et al. <a href="https://arxiv.org/abs/2505.09388">Qwen3 Technical Report</a>. arXiv, 2025.</li>
+<li id="r16">EvolutionaryScale. <a href="https://www.evolutionaryscale.ai/blog/esm-cambrian">ESM Cambrian: Revealing the mysteries of proteins with unsupervised learning</a>. 2024.</li>
+<li id="r17">van Kempen et al. <a href="https://www.nature.com/articles/s41587-023-01773-0">Fast and accurate protein structure search with Foldseek</a>. Nature Biotechnology, 2024.</li>
+<li id="r18">Chen et al. <a href="https://arxiv.org/abs/2109.10852">Pix2seq: A Language Modeling Framework for Object Detection</a>. ICLR, 2022.</li>
+<li id="r19">Ross, Gordon and Bagnell. <a href="https://arxiv.org/abs/1011.0686">A Reduction of Imitation Learning and Structured Prediction to No-Regret Online Learning</a>. AISTATS, 2011.</li>
+<li id="r20">Recension. <a href="https://recension.ai/posts/coatl-1">Introducing Coatl-1, a unified biological foundation model</a>. 2026.</li>
+
+</ol>
+
+
+</div>
+</div>
+</body>
+</html>

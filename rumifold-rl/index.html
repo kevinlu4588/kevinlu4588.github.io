@@ -20,18 +20,12 @@
 <style>
 :root{
   /* layout: one 660px reading column set left of centre, notes in the right margin, figures numbered like a paper */
-  --paper:#ffffff; --ink:#16161a; --muted:#66666e; --line:#dcdce0; --ghost:#b9b9c2; --accent:#1f4fd8; --base:#b4b4bc;
+  --paper:#faf7f0; color-scheme:light; --ink:#16161a; --muted:#66666e; --line:#dcdce0; --ghost:#b9b9c2; --accent:#1f4fd8; --base:#b4b4bc;
   --logo:#8678c9; --logo-bg:#f0ecfb;
   --display:"STIX Two Text","Charter","Georgia",serif;
   --body:"STIX Two Text","Charter","Georgia",serif;
   --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
 }
-@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
-  --paper:#141416; --ink:#e9e9ec; --muted:#9c9ca6; --line:#303036; --ghost:#5a5a66; --accent:#8fb0ff; --base:#5e5e6a;
-  --logo:#a99cec; --logo-bg:#262338; color-scheme:dark; } }
-:root[data-theme="dark"]{
-  --paper:#141416; --ink:#e9e9ec; --muted:#9c9ca6; --line:#303036; --ghost:#5a5a66; --accent:#8fb0ff; --base:#5e5e6a;
-  --logo:#a99cec; --logo-bg:#262338; color-scheme:dark; }
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:19.5px;line-height:1.6;-webkit-font-smoothing:antialiased}

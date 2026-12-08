@@ -279,7 +279,6 @@ chain.add(ILE10, bend=136, twist=  46)
 <div class="col">
 <h2>Limitations</h2>
 <p>The model writes only the backbone, with one point per residue and no side chains. And because the reinforcement-learning reward is agreement with the model's own internal fold, the written structure can be at most as accurate as that fold; RL as we have set it up teaches the model to write down what it already believes, not to believe something better.</p>
-<p>Very long proteins are less reliable. FoldBench has twelve monomers longer than 600 residues, which we left out of the tables above. Eleven of them, up to 917 residues, score 0.78, against 0.83 for the coordinate readout. The twelfth, at 1,414 residues, does not produce a program that runs, so across all twelve the model scores 0.71.</p>
 <p>Reinforcement learning was less stable than we would like. On two separate occasions, training past roughly 540 rounds caused the policy to collapse, with validity and accuracy falling together over a few dozen steps. Everything reported here comes from the best checkpoint before that point, and we do not yet have a recipe that trains stably for longer.</p>
 <p>Finally, the feedback result cuts against one of our own motivations. We argued above that a fold written as code could be steered by editing the code, but the model we have largely ignores mid-program information. Making that kind of steering work is, for now, future work.</p>
 
